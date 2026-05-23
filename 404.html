@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+  />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Chrono Force Trigger" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="chrono-force-build" content="v26-transport-fallback" />
+  <link rel="manifest" href="./manifest.json?v=26" />
+  <link rel="apple-touch-icon" href="./Clock-icon-192.png?v=25" />
+  <title>Chrono Force Trigger</title>
+  <style>
+    @font-face{
+      font-family:"SFUI";
+      src:url("./sf-ui-display-light-58646b33e0551.woff") format("woff");
+      font-weight:300;
+      font-style:normal;
+      font-display:swap;
+    }
+    @font-face{
+      font-family:"SFUIUltraLight";
+      src:url("./sf-ui-display-ultralight-58646b19bf205.woff") format("woff");
+      font-weight:200;
+      font-style:normal;
+      font-display:swap;
+    }
+    @font-face{
+      font-family:"SFUIThin";
+      src:url("./sf-ui-display-thin-58646e9b26e8b.woff") format("woff");
+      font-weight:100;
+      font-style:normal;
+      font-display:swap;
+    }
+    @font-face{
+      font-family:"SFUI";
+      src:url("./sf-ui-display-medium-58646be638f96.woff") format("woff");
+      font-weight:500;
+      font-style:normal;
+      font-display:swap;
+    }
+
+    :root{
+      --bg:#000;
+      --white:#fff;
+      --text:#f2f2f7;
+      --muted:#8e8e93;
+      --hairline:rgba(84,84,88,.50);
+      --green:#32d74b;
+      --green-bg:#00320d;
+      --red:#ff453a;
+      --red-bg:#3a0a06;
+      --orange:#ff9f0a;
+      --glass:rgba(29,29,31,.78);
+      --glass-active:rgba(78,78,82,.78);
+    }
+
+    *{
+      box-sizing:border-box;
+      -webkit-tap-highlight-color:transparent;
+      -webkit-touch-callout:none;
+      -webkit-user-select:none;
+      user-select:none;
+      touch-action:manipulation;
+    }
+
+    html,body{
+      margin:0;
+      width:100%;
+      height:100%;
+      min-height:100%;
+      overflow:hidden;
+      background:var(--bg);
+      color:var(--white);
+      font-family:SFUI,-apple-system,BlinkMacSystemFont,"SF Pro Display","SF UI Display","Helvetica Neue",Arial,sans-serif;
+      overscroll-behavior:none;
+    }
+
+    body{
+      display:flex;
+      justify-content:center;
+      align-items:stretch;
+    }
+
+    .app{
+      width:100vw;
+      max-width:520px;
+      height:100vh;
+      height:100dvh;
+      background:var(--bg);
+      display:flex;
+      flex-direction:column;
+      position:relative;
+      overflow:hidden;
+      padding-top:env(safe-area-inset-top);
+    }
+
+    .svg-filters{
+      position:absolute;
+      width:0;
+      height:0;
+      overflow:hidden;
+      pointer-events:none;
+    }
+
+    .main{
+      flex:1;
+      min-height:0;
+      display:flex;
+      flex-direction:column;
+    }
+
+    .time-zone{
+      height:clamp(248px,45.6dvh,392px);
+      display:flex;
+      align-items:flex-end;
+      justify-content:center;
+      padding-bottom:clamp(28px,5.1dvh,52px);
+      padding-left:8px;
+      padding-right:8px;
+    }
+
+    .time{
+      --num-w:1.145em;
+      --sep-w:.245em;
+      width:100%;
+      max-width:520px;
+      height:.98em;
+      display:grid;
+      grid-template-columns:var(--num-w) var(--sep-w) var(--num-w) var(--sep-w) var(--num-w);
+      justify-content:center;
+      align-items:center;
+      column-gap:0;
+      font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;
+      font-size:clamp(74px,19.35vw,101px);
+      line-height:.96;
+      font-weight:100;
+      letter-spacing:-.008em;
+      color:#fff;
+      font-variant-numeric:tabular-nums;
+      font-feature-settings:"tnum" 1,"kern" 1;
+      font-synthesis:none;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      text-rendering:optimizeLegibility;
+      contain:layout paint;
+    }
+
+    .time-part{
+      display:block;
+      width:var(--num-w);
+      min-width:var(--num-w);
+      max-width:var(--num-w);
+      text-align:center;
+      white-space:nowrap;
+      overflow:visible;
+      color:#fff;
+      font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;
+      font-weight:100;
+      filter:url(#thin-time-digits-filter);
+      transform:translateZ(0);
+      justify-self:center;
+      align-self:center;
+    }
+
+    .time-sep{
+      display:flex;
+      width:var(--sep-w);
+      min-width:var(--sep-w);
+      max-width:var(--sep-w);
+      height:.98em;
+      justify-content:center;
+      text-align:center;
+      font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;
+      font-size:.48em;
+      font-weight:100;
+      line-height:1;
+      letter-spacing:0;
+      opacity:.92;
+      color:#fff;
+      white-space:nowrap;
+      justify-self:center;
+    }
+
+    .time-colon{
+      align-items:center;
+      align-self:center;
+      transform:translateY(-.015em);
+    }
+
+    .time-comma{
+      align-items:flex-end;
+      align-self:stretch;
+      padding-bottom:0;
+      transform:translateY(1.05em);
+    }
+
+
+
+
+    .controls{
+      height:clamp(126px,19.2dvh,178px);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:0 clamp(30px,7.2vw,44px);
+      flex-shrink:0;
+    }
+
+    .round{
+      width:clamp(86px,21.2vw,104px);
+      height:clamp(86px,21.2vw,104px);
+      border-radius:999px;
+      border:0;
+      outline:none;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:clamp(16px,4.35vw,20px);
+      font-weight:400;
+      line-height:1;
+      padding:0;
+      font-family:inherit;
+      cursor:pointer;
+    }
+
+    .left{background:#1c1c1e;color:#c7c7cc}
+    .left.disabled{color:#8e8e93}
+    .start{background:var(--green-bg);color:var(--green)}
+    .stop{background:var(--red-bg);color:var(--red)}
+
+    .dots{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:clamp(18px,4.6vw,24px);
+      margin-top:clamp(4px,.9dvh,8px);
+      pointer-events:none;
+    }
+
+    .dots span{
+      display:block;
+      border-radius:50%;
+    }
+
+    .dots .a{
+      width:9px;
+      height:9px;
+      background:var(--white);
+    }
+
+    .dots .b{
+      width:8px;
+      height:8px;
+      background:#55565a;
+    }
+
+    .laps{
+      flex:1;
+      min-height:0;
+      padding:0 clamp(25px,6.3vw,36px);
+      overflow:hidden;
+    }
+
+    .lap-row{
+      height:clamp(47px,7.15dvh,58px);
+      border-top:1px solid var(--hairline);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      color:var(--white);
+      font-size:clamp(16px,4.05vw,19px);
+      font-weight:400;
+      line-height:1;
+    }
+
+    .lap-row:last-child{
+      border-bottom:1px solid var(--hairline);
+    }
+
+    .muted{color:transparent}
+
+    .tabs-area{
+      height:calc(clamp(76px,10.4dvh,102px) + env(safe-area-inset-bottom));
+      padding:
+        0
+        clamp(12px,3.35vw,18px)
+        calc(clamp(10px,2.2dvh,18px) + env(safe-area-inset-bottom));
+      display:flex;
+      align-items:flex-end;
+      justify-content:center;
+      flex-shrink:0;
+      background:transparent;
+      transform:translateZ(0);
+    }
+
+    .tabs{
+      width:100%;
+      height:clamp(56px,7.25dvh,64px);
+      border-radius:999px;
+      background:var(--glass);
+      border:1px solid rgba(255,255,255,.14);
+      display:flex;
+      padding:3px;
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.08),
+        0 8px 26px rgba(0,0,0,.35);
+      -webkit-backdrop-filter:blur(24px) saturate(180%);
+      backdrop-filter:blur(24px) saturate(180%);
+      transform:translateZ(0);
+    }
+
+    .tab{
+      flex:1;
+      border:0;
+      background:transparent;
+      border-radius:999px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      color:var(--text);
+      font-size:clamp(10px,2.62vw,12px);
+      font-weight:500;
+      line-height:1.05;
+      white-space:nowrap;
+      padding:0;
+      font-family:inherit;
+      cursor:pointer;
+      opacity:.97;
+    }
+
+    .tab.active{
+      background:var(--glass-active);
+      color:var(--orange);
+    }
+
+    .sficon{
+      width:clamp(23px,6.35vw,28px);
+      height:clamp(23px,6.35vw,28px);
+      margin-bottom:1px;
+      color:currentColor;
+      display:block;
+    }
+
+    .tab.active .sficon{
+      width:clamp(24px,6.6vw,29px);
+      height:clamp(24px,6.6vw,29px);
+    }
+
+    .tab span{
+      max-width:100%;
+      overflow:hidden;
+      text-overflow:clip;
+    }
+
+    @media (max-height:700px){
+      .time-zone{
+        height:clamp(214px,43dvh,300px);
+        padding-bottom:clamp(18px,3.5dvh,34px);
+      }
+      .controls{
+        height:clamp(108px,17dvh,138px);
+      }
+      .lap-row{
+        height:42px;
+      }
+      .tabs-area{
+        height:calc(76px + env(safe-area-inset-bottom));
+        padding-bottom:calc(10px + env(safe-area-inset-bottom));
+      }
+      .tabs{
+        height:56px;
+      }
+    }
+
+    @media (min-width:431px){
+      .tab span{
+        font-size:12px;
+      }
+    }
+
+
+    .secret-page{
+      position:absolute;
+      inset:0;
+      z-index:20;
+      background:#000;
+      color:#fff;
+      display:none;
+      flex-direction:column;
+      padding:calc(env(safe-area-inset-top) + 16px) 24px calc(env(safe-area-inset-bottom) + 24px);
+    }
+
+    .secret-page.open{
+      display:flex;
+    }
+
+    .secret-close{
+      position:absolute;
+      top:calc(env(safe-area-inset-top) + 8px);
+      right:16px;
+      width:44px;
+      height:44px;
+      border:0;
+      border-radius:999px;
+      background:transparent;
+      color:#fff;
+      font-size:34px;
+      line-height:1;
+      font-weight:200;
+      font-family:inherit;
+      cursor:pointer;
+    }
+
+    .secret-list{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      gap:clamp(16px,3.6dvh,28px);
+    }
+
+    .secret-row{
+      min-height:clamp(64px,10dvh,92px);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      border-bottom:1px solid var(--hairline);
+      font-size:clamp(42px,13vw,76px);
+      font-weight:100;
+      letter-spacing:-.04em;
+      color:#fff;
+      cursor:pointer;
+    }
+
+    .secret-row:last-child{
+      border-bottom:0;
+    }
+
+    .secret-switch{
+      width:58px;
+      height:34px;
+      border-radius:999px;
+      background:#2c2c2e;
+      position:relative;
+      flex:0 0 auto;
+      transition:background .18s ease;
+    }
+
+    .secret-switch::after{
+      content:"";
+      position:absolute;
+      width:30px;
+      height:30px;
+      border-radius:999px;
+      background:#fff;
+      left:2px;
+      top:2px;
+      transition:transform .18s ease;
+    }
+
+    .secret-row.active .secret-switch{
+      background:var(--green);
+    }
+
+    .secret-row.active .secret-switch::after{
+      transform:translateX(24px);
+    }
+  </style>
+</head>
+<body>
+  <svg class="svg-filters" aria-hidden="true" focusable="false">
+    <filter id="thin-time-digits-filter" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+      <feMorphology in="SourceGraphic" operator="erode" radius="0.82"/>
+    </filter>
+  </svg>
+  <div class="app">
+    <main class="main">
+      <section class="time-zone">
+        <div class="time" id="time" aria-label="00:00,00">
+          <span class="time-part" id="minutes" aria-hidden="true">00</span>
+          <span class="time-sep time-colon" aria-hidden="true">:</span>
+          <span class="time-part" id="seconds" aria-hidden="true">00</span>
+          <span class="time-sep time-comma" aria-hidden="true">,</span>
+          <span class="time-part" id="hundredths" aria-hidden="true">00</span>
+        </div>
+      </section>
+
+      <section class="controls">
+        <button id="lapReset" class="round left disabled">Lap</button>
+        <div class="dots"><span class="a"></span><span class="b"></span></div>
+        <button id="startStop" class="round start">Start</button>
+      </section>
+
+      <section class="laps" id="laps"></section>
+    </main>
+
+
+
+    <section class="secret-page" id="secretPage" aria-hidden="true">
+      <button class="secret-close" id="secretClose" type="button" aria-label="Close">×</button>
+      <div class="secret-list" id="secretList" aria-label="Chrono trigger threshold">
+        <div class="secret-row" data-threshold="1"><span>1</span><span class="secret-switch" aria-hidden="true"></span></div>
+        <div class="secret-row" data-threshold="2"><span>2</span><span class="secret-switch" aria-hidden="true"></span></div>
+        <div class="secret-row" data-threshold="3"><span>3</span><span class="secret-switch" aria-hidden="true"></span></div>
+        <div class="secret-row" data-threshold="4"><span>4</span><span class="secret-switch" aria-hidden="true"></span></div>
+        <div class="secret-row" data-threshold="5"><span>5</span><span class="secret-switch" aria-hidden="true"></span></div>
+      </div>
+    </section>
+
+
+    <nav class="tabs-area" aria-label="Clock tabs">
+      <div class="tabs">
+        <button class="tab" aria-label="World Clock">
+          <svg class="sficon globe-icon" aria-hidden="true" fill="currentColor" viewBox="0 0 32 32" version="1.1" xmlns="http://www.w3.org/2000/svg"><path d="M32.032 16c0-8.501-6.677-15.472-15.072-15.969-0.173-0.019-0.346-0.032-0.523-0.032-0.052 0-0.104 0.005-0.156 0.007-0.093-0.002-0.186-0.007-0.281-0.007-8.84 0-16.032 7.178-16.032 16.001s7.192 16.001 16.032 16.001c0.094 0 0.188-0.006 0.281-0.008 0.052 0.002 0.104 0.008 0.156 0.008 0.176 0 0.349-0.012 0.523-0.032 8.395-0.497 15.072-7.468 15.072-15.969zM29.049 21.151c-0.551-0.16-1.935-0.507-4.377-0.794 0.202-1.381 0.313-2.84 0.313-4.357 0-1.196-0.069-2.354-0.197-3.469 3.094-0.37 4.45-0.835 4.54-0.867l-0.372-1.050c0.695 1.659 1.080 3.478 1.080 5.386 0 1.818-0.352 3.555-0.987 5.151zM8.921 16c0-1.119 0.074-2.212 0.21-3.263 1.621 0.127 3.561 0.222 5.839 0.243v6.939c-2.219 0.021-4.114 0.111-5.709 0.234-0.22-1.319-0.34-2.715-0.34-4.154zM16.967 2.132c2.452 0.711 4.552 4.115 5.492 8.628-1.512 0.12-3.332 0.209-5.492 0.229v-8.857zM14.971 2.156v8.832c-2.136-0.021-3.965-0.109-5.502-0.226 0.96-4.457 3.076-7.836 5.502-8.606zM14.971 21.913l0 7.929c-2.263-0.718-4.256-3.705-5.293-7.719 1.492-0.11 3.253-0.189 5.292-0.21zM16.967 29.868l-0-7.955c2.061 0.020 3.814 0.102 5.288 0.217-1.019 4.067-3 7.076-5.288 7.738zM16.967 19.92l0-6.939c2.291-0.021 4.218-0.118 5.818-0.25 0.131 1.053 0.203 2.147 0.203 3.268 0 1.442-0.116 2.84-0.329 4.16-1.575-0.128-3.462-0.219-5.692-0.24zM28.588 9.81c-0.302 0.094-1.564 0.453-4.094 0.751-0.564-2.998-1.584-5.561-2.91-7.412 3.048 1.325 5.535 3.697 7.005 6.661zM11.213 2.831c-1.632 1.873-2.963 4.568-3.691 7.754-2.265-0.245-3.623-0.534-4.166-0.665 1.585-3.27 4.407-5.836 7.856-7.088zM2.614 11.787c0.385 0.104 1.841 0.467 4.549 0.766-0.155 1.107-0.24 2.26-0.24 3.447 0 1.509 0.136 2.96 0.383 4.334-2.325 0.251-3.755 0.552-4.396 0.706-0.607-1.566-0.944-3.264-0.944-5.041 0-1.467 0.228-2.883 0.649-4.213zM3.784 22.886c0.727-0.154 2.029-0.39 3.956-0.591 0.759 2.803 1.993 5.175 3.473 6.874-3.16-1.148-5.79-3.398-7.429-6.282v0zM21.583 28.849c1.195-1.665 2.14-3.907 2.728-6.525 1.982 0.227 3.226 0.494 3.853 0.652-1.5 2.596-3.808 4.669-6.581 5.873z"></path></svg>
+          <span>World Clock</span>
+        </button>
+
+        <button class="tab" aria-label="Alarm">
+          <svg class="sficon alarm-icon" aria-hidden="true" fill="currentColor" viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg"><path d="M 8.7343 13.4688 C 9.0858 13.4688 9.3436 13.4219 9.6718 13.1641 L 17.5234 7.2344 C 17.9218 6.9532 18.1327 6.5781 18.1327 6.1797 C 18.1327 5.6875 17.8983 5.2891 17.4999 4.9141 C 16.6093 4.1172 15.0155 3.6719 13.6093 3.6719 C 9.9296 3.6719 7.0234 6.6016 7.0234 10.2578 C 7.0234 11.1250 7.1640 11.9922 7.3983 12.5313 C 7.6562 13.1172 8.1718 13.4688 8.7343 13.4688 Z M 47.2421 13.4688 C 47.8280 13.4688 48.2968 13.0937 48.5780 12.5313 C 48.8358 12.0157 48.9765 11.1250 48.9765 10.2578 C 48.9765 6.6016 46.0468 3.6719 42.3671 3.6719 C 40.9843 3.6719 39.3905 4.1172 38.4999 4.9141 C 38.1014 5.2891 37.8671 5.6875 37.8671 6.1797 C 37.8671 6.5781 38.0780 6.9532 38.4530 7.2344 L 46.3046 13.1641 C 46.6327 13.4219 46.8905 13.4688 47.2421 13.4688 Z M 8.3827 51.6016 C 9.1093 52.3281 10.2577 52.3281 10.9843 51.5781 L 14.6874 47.8985 C 18.4140 50.6406 23.0077 52.2813 27.9999 52.2813 C 32.9921 52.2813 37.5858 50.6406 41.3124 47.8985 L 45.0155 51.5781 C 45.7421 52.3281 46.8905 52.3281 47.5936 51.6016 C 48.2733 50.9219 48.2968 49.7735 47.5702 49.0703 L 44.0077 45.5313 C 47.9687 41.5 50.4063 35.9688 50.4063 29.8750 C 50.4063 17.5000 40.3749 7.4453 27.9999 7.4453 C 15.6249 7.4453 5.5937 17.5000 5.5937 29.8750 C 5.5937 35.9688 8.0312 41.5 11.9687 45.5313 L 8.4062 49.0703 C 7.7030 49.7735 7.7030 50.9219 8.3827 51.6016 Z M 17.3358 32.4532 C 16.3983 32.4532 15.6952 31.7500 15.6952 30.8359 C 15.6952 29.9219 16.3983 29.1953 17.3358 29.1953 L 26.3593 29.1953 L 26.3593 16.6328 C 26.3593 15.7188 27.0624 14.9922 27.9765 14.9922 C 28.8905 14.9922 29.6171 15.7188 29.6171 16.6328 L 29.6171 30.8359 C 29.6171 31.7500 28.8905 32.4532 27.9765 32.4532 Z"/></svg>
+          <span>Alarm</span>
+        </button>
+
+        <button class="tab active" id="stopwatchTab" aria-label="Stopwatch">
+          <svg class="sficon stopwatch-icon" aria-hidden="true" fill="currentColor" viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg"><path d="M 27.9999 54.2734 C 41.0546 54.2734 51.9063 43.4453 51.9063 30.3672 C 51.9063 24.9062 50.0079 19.8438 46.8436 15.7891 L 48.6716 13.9375 C 49.2107 13.3984 49.5155 12.6719 49.5155 12.0391 C 49.5155 10.7266 48.4609 9.6719 47.1014 9.6719 C 46.3046 9.6719 45.7421 9.9062 45.1796 10.4453 L 43.3983 12.2031 C 39.8124 9.1562 35.3593 7.1172 30.4843 6.6016 L 30.4843 4.3047 C 30.4843 2.8984 29.3593 1.7266 27.9765 1.7266 C 26.5936 1.7266 25.4452 2.8984 25.4452 4.3047 L 25.4452 6.6016 C 13.5390 7.8906 4.0937 18.1562 4.0937 30.3672 C 4.0937 43.4453 14.9218 54.2734 27.9999 54.2734 Z M 27.9999 34.1640 C 25.8905 34.1640 24.2030 32.4766 24.2030 30.3906 C 24.2030 28.9141 25.0702 27.6484 26.3593 26.9687 L 26.3593 15.3438 C 26.3593 14.4297 27.0624 13.7266 27.9765 13.7266 C 28.8905 13.7266 29.6171 14.4297 29.6171 15.3438 L 29.6171 26.9922 C 30.9062 27.625 31.7499 28.9141 31.7499 30.3906 C 31.7499 32.4766 30.0858 34.1640 27.9999 34.1640 Z"/></svg>
+          <span>Stopwatch</span>
+        </button>
+
+        <button class="tab" aria-label="Timer">
+          <svg class="sficon timer-icon" aria-hidden="true" fill="currentColor" viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg"><path d="M 27.9999 51.9063 C 41.0546 51.9063 51.9063 41.0781 51.9063 28 C 51.9063 14.9453 41.0780 4.0937 28.0234 4.0937 C 26.7812 4.0937 26.1718 4.8437 26.1718 6.0625 L 26.1718 15.1563 C 26.1718 16.1641 26.8514 16.9844 27.8827 16.9844 C 28.9140 16.9844 29.6171 16.1641 29.6171 15.1563 L 29.6171 8.1484 C 39.9296 8.9688 47.8983 17.5 47.8983 28 C 47.8983 39.0625 39.0390 47.9219 27.9999 47.9219 C 16.9374 47.9219 8.0546 39.0625 8.0780 28 C 8.1014 23.0781 9.8593 18.6016 12.7890 15.1563 C 13.5155 14.2422 13.5624 13.1406 12.7890 12.3203 C 12.0155 11.4766 10.7030 11.5469 9.8593 12.6016 C 6.2733 16.7734 4.0937 22.1641 4.0937 28 C 4.0937 41.0781 14.9218 51.9063 27.9999 51.9063 Z M 31.7499 31.6094 C 33.6014 29.6875 33.2265 27.0625 30.9999 25.5156 L 18.6014 16.8672 C 17.4296 16.0469 16.2109 17.2656 17.0312 18.4375 L 25.6796 30.8359 C 27.2265 33.0625 29.8514 33.4609 31.7499 31.6094 Z"/></svg>
+          <span>Timer</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    const minutesEl = document.getElementById("minutes");
+    const secondsEl = document.getElementById("seconds");
+    const hundredthsEl = document.getElementById("hundredths");
+    const lapsEl = document.getElementById("laps");
+    const startStop = document.getElementById("startStop");
+    const lapReset = document.getElementById("lapReset");
+    const stopwatchTab = document.getElementById("stopwatchTab");
+    const secretPage = document.getElementById("secretPage");
+    const secretClose = document.getElementById("secretClose");
+    const secretRows = Array.from(document.querySelectorAll(".secret-row[data-threshold]"));
+
+    const CHRONO_THRESHOLD_KEY = "chronoForceTriggerThresholdSec";
+    const HACKER_CHRONO_ENDPOINT = "http://192.168.4.1/api/chrono/trigger";
+
+    let running = false;
+    let started = false;
+    let startAt = 0;
+    let elapsed = 0;
+    let laps = [];
+    let chronoTriggerThresholdSec = 0;
+    let stopwatchSecretTapCount = 0;
+    let stopwatchSecretTapTimer = null;
+
+    let lastTouchEnd = 0;
+    document.addEventListener("touchend", function(event) {
+      const now = Date.now();
+      if (now - lastTouchEnd <= 330) event.preventDefault();
+      lastTouchEnd = now;
+    }, { passive: false });
+
+    document.addEventListener("gesturestart", function(event) {
+      event.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener("gesturechange", function(event) {
+      event.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener("gestureend", function(event) {
+      event.preventDefault();
+    }, { passive: false });
+
+    function two(n) {
+      return n < 10 ? "0" + n : "" + n;
+    }
+
+    function current() {
+      return running ? Date.now() - startAt : elapsed;
+    }
+
+    function parts(ms) {
+      ms = Math.max(0, Math.floor(ms || 0));
+      const totalHundredths = Math.floor(ms / 10);
+      const hundredths = totalHundredths % 100;
+      const totalSeconds = Math.floor(totalHundredths / 100);
+      const seconds = totalSeconds % 60;
+      const minutes = Math.floor(totalSeconds / 60) % 100;
+      return {
+        minutes: two(minutes),
+        seconds: two(seconds),
+        hundredths: two(hundredths)
+      };
+    }
+
+    function format(ms) {
+      const p = parts(ms);
+      return p.minutes + ":" + p.seconds + "," + p.hundredths;
+    }
+
+
+    function formatChronoTriggerValue(ms) {
+      ms = Math.max(0, Math.floor(ms || 0));
+      const totalHundredths = Math.floor(ms / 10);
+      const hundredths = totalHundredths % 100;
+      const totalSeconds = Math.floor(totalHundredths / 100);
+      return String(totalSeconds) + "," + two(hundredths);
+    }
+
+    function loadChronoThreshold() {
+      try {
+        const saved = parseInt(localStorage.getItem(CHRONO_THRESHOLD_KEY) || "0", 10);
+        chronoTriggerThresholdSec = saved >= 1 && saved <= 5 ? saved : 0;
+      } catch (error) {
+        chronoTriggerThresholdSec = 0;
+      }
+      updateSecretRows();
+    }
+
+    function saveChronoThreshold(value) {
+      chronoTriggerThresholdSec = value >= 1 && value <= 5 ? value : 0;
+      try {
+        if (chronoTriggerThresholdSec) localStorage.setItem(CHRONO_THRESHOLD_KEY, String(chronoTriggerThresholdSec));
+        else localStorage.removeItem(CHRONO_THRESHOLD_KEY);
+      } catch (error) {}
+      updateSecretRows();
+    }
+
+    function updateSecretRows() {
+      if (!secretRows) return;
+      secretRows.forEach(function(row) {
+        const value = parseInt(row.dataset.threshold || "0", 10);
+        row.classList.toggle("active", value === chronoTriggerThresholdSec);
+      });
+    }
+
+    function openSecretPage() {
+      if (!secretPage) return;
+      secretPage.classList.add("open");
+      secretPage.setAttribute("aria-hidden", "false");
+    }
+
+    function closeSecretPage() {
+      if (!secretPage) return;
+      secretPage.classList.remove("open");
+      secretPage.setAttribute("aria-hidden", "true");
+    }
+
+    function fireChronoImage(url) {
+      try {
+        const img = new Image();
+        img.referrerPolicy = "no-referrer";
+        img.src = url;
+        window.__chronoForceLastImage = img;
+      } catch (error) {}
+    }
+
+    function fireChronoIframe(url) {
+      try {
+        const frame = document.createElement("iframe");
+        frame.style.position = "fixed";
+        frame.style.left = "-9999px";
+        frame.style.top = "-9999px";
+        frame.style.width = "1px";
+        frame.style.height = "1px";
+        frame.style.opacity = "0";
+        frame.setAttribute("aria-hidden", "true");
+        frame.src = url;
+        document.body.appendChild(frame);
+        setTimeout(function() {
+          try { frame.remove(); } catch (error) {}
+        }, 4500);
+      } catch (error) {}
+    }
+
+    function sendChronoValueToHacker(value) {
+      const stamp = Date.now();
+      const base = HACKER_CHRONO_ENDPOINT + "?value=" + encodeURIComponent(value) + "&_=" + stamp;
+
+      // In iOS standalone PWA, fetch() to a local HTTP ESP32 may be blocked or may resolve
+      // as an opaque no-cors response without giving us a reliable success signal.
+      // So we intentionally send the same GET through several browser mechanisms.
+      // Duplicate same-value triggers are harmless on Hacker: it just sets the same SSID again.
+      fireChronoImage(base + "&transport=img");
+
+      try {
+        fetch(base + "&transport=fetch", {
+          method: "GET",
+          mode: "no-cors",
+          cache: "no-store",
+          credentials: "omit"
+        }).catch(function() {});
+      } catch (error) {}
+
+      setTimeout(function() {
+        fireChronoImage(base + "&transport=img2");
+      }, 180);
+
+      setTimeout(function() {
+        fireChronoIframe(base + "&transport=frame");
+      }, 360);
+    }
+
+    function maybeTriggerHackerOnStop(ms) {
+      if (!chronoTriggerThresholdSec) return;
+      if (ms < chronoTriggerThresholdSec * 1000) return;
+      sendChronoValueToHacker(formatChronoTriggerValue(ms));
+    }
+
+    function drawTime() {
+      const p = parts(current());
+      minutesEl.textContent = p.minutes;
+      secondsEl.textContent = p.seconds;
+      hundredthsEl.textContent = p.hundredths;
+      document.getElementById("time").setAttribute("aria-label", p.minutes + ":" + p.seconds + "," + p.hundredths);
+    }
+
+    function draw() {
+      drawTime();
+
+      startStop.textContent = running ? "Stop" : "Start";
+      startStop.className = "round " + (running ? "stop" : "start");
+
+      lapReset.textContent = started && !running ? "Reset" : "Lap";
+      lapReset.className = "round left " + (!started ? "disabled" : "");
+
+      lapsEl.innerHTML = "";
+      const rows = laps.length ? laps : [null, null, null, null, null];
+
+      rows.forEach((value, index) => {
+        const row = document.createElement("div");
+        row.className = "lap-row";
+
+        if (value == null) {
+          row.innerHTML = '<span class="muted">.</span><span></span>';
+        } else {
+          row.innerHTML = "<span>Lap " + (rows.length - index) + "</span><span>" + format(value) + "</span>";
+        }
+
+        lapsEl.appendChild(row);
+      });
+    }
+
+    startStop.addEventListener("click", function() {
+      if (running) {
+        elapsed = Date.now() - startAt;
+        running = false;
+        maybeTriggerHackerOnStop(elapsed);
+      } else {
+        running = true;
+        started = true;
+        startAt = Date.now() - elapsed;
+      }
+      draw();
+    });
+
+    lapReset.addEventListener("click", function() {
+      if (!started) return;
+      if (running) {
+        laps.unshift(current());
+      } else {
+        running = false;
+        started = false;
+        elapsed = 0;
+        laps = [];
+      }
+      draw();
+    });
+
+    function bindTap(target, handler) {
+      if (!target) return;
+      let lastTouchAt = 0;
+
+      target.addEventListener("touchend", function(event) {
+        lastTouchAt = Date.now();
+        event.preventDefault();
+        event.stopPropagation();
+        handler(event);
+      }, { passive: false });
+
+      target.addEventListener("pointerup", function(event) {
+        if (event.pointerType && event.pointerType !== "mouse") return;
+        handler(event);
+      });
+
+      target.addEventListener("click", function(event) {
+        if (Date.now() - lastTouchAt < 650) return;
+        handler(event);
+      });
+    }
+
+    function handleStopwatchSecretTap() {
+      stopwatchSecretTapCount += 1;
+      if (stopwatchSecretTapTimer) clearTimeout(stopwatchSecretTapTimer);
+      stopwatchSecretTapTimer = setTimeout(function() {
+        stopwatchSecretTapCount = 0;
+      }, 720);
+
+      if (stopwatchSecretTapCount >= 3) {
+        stopwatchSecretTapCount = 0;
+        if (stopwatchSecretTapTimer) clearTimeout(stopwatchSecretTapTimer);
+        openSecretPage();
+      }
+    }
+
+    bindTap(stopwatchTab, handleStopwatchSecretTap);
+
+    bindTap(secretClose, function(event) {
+      if (event && event.preventDefault) event.preventDefault();
+      closeSecretPage();
+    });
+
+    secretRows.forEach(function(row) {
+      bindTap(row, function() {
+        const value = parseInt(row.dataset.threshold || "0", 10);
+        saveChronoThreshold(value === chronoTriggerThresholdSec ? 0 : value);
+      });
+    });
+
+    document.querySelectorAll(".tab").forEach(function(button) {
+      button.addEventListener("click", function(event) {
+        event.preventDefault();
+        try {
+          if (location.protocol !== "file:") history.replaceState(null, "", "/chrono_force_trigger/");
+        } catch (error) {}
+      });
+    });
+
+    function tick() {
+      if (running) drawTime();
+      requestAnimationFrame(tick);
+    }
+
+    loadChronoThreshold();
+    draw();
+    tick();
+
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      window.addEventListener("load", function() {
+        navigator.serviceWorker.register("./service-worker.js?v=26", { scope: "./" }).catch(function() {});
+      });
+    }
+  </script>
+</body>
+</html>
